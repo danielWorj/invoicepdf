@@ -2,6 +2,9 @@ package com.bill.server;
 
 
 
+import com.bill.server.Product.Product;
+import com.itextpdf.io.image.ImageData;
+import com.itextpdf.io.image.ImageDataFactory;
 import com.itextpdf.kernel.color.Color;
 import com.itextpdf.kernel.geom.PageSize;
 import com.itextpdf.kernel.pdf.PdfDocument;
@@ -11,21 +14,38 @@ import com.itextpdf.layout.border.Border;
 import com.itextpdf.layout.border.DashedBorder;
 import com.itextpdf.layout.border.SolidBorder;
 import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.property.TextAlignment;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 
 import java.io.FileNotFoundException;
+import java.net.MalformedURLException;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
+@AllArgsConstructor
 public class GeneratePDF {
-    public void generate() throws FileNotFoundException {
+    public void generate(List<Product> productList) throws FileNotFoundException, MalformedURLException {
         String path = "invoice.pdf"; //Nom du pdf
         PdfWriter pdfWriter = new PdfWriter(path);
         PdfDocument pdfDocument = new PdfDocument(pdfWriter);
         pdfDocument.setDefaultPageSize(PageSize.A4);
+
         Document document = new Document(pdfDocument);
+
+        String imagePath = "D:\\Projet Facture iTextPDF\\server\\src\\main\\resources\\static\\logobusiness.jpg";
+
+        ImageData imageData = ImageDataFactory.create(imagePath);
+        Image image = new Image(imageData);
+
+        /*float x= pdfDocument.getDefaultPageSize().getWidth()/2;
+        float y= pdfDocument.getDefaultPageSize().getHeight()/2;
+        image.setOpacity(0.1f);
+        document.add(image);**/
 
         //Les deux colones d'entete;
         float threecol=190f;
@@ -90,6 +110,48 @@ public class GeneratePDF {
         threeColTable1.addCell(new Cell().add("Description").setBold().setFontColor(Color.WHITE).setBorder(Border.NO_BORDER));
         threeColTable1.addCell(new Cell().add("Quantity").setBold().setFontColor(Color.WHITE).setTextAlignment(TextAlignment.CENTER));
         threeColTable1.addCell(new Cell().add("Price").setBold().setFontColor(Color.WHITE).setTextAlignment(TextAlignment.RIGHT).setBorder(Border.NO_BORDER).setMarginRight(15f));
+        document.add(threeColTable1);
+
+
+        Table threeColTable2 = new Table(threeColumnWidth);
+        float totalSum = 0;
+        for (int i = 0; i < productList.size(); i++) {
+            float total = productList.get(i).getQuantity() * productList.get(i).getPrice();
+            totalSum =+total;
+            threeColTable2.addCell(new Cell().add(productList.get(i).getName()).setBorder(Border.NO_BORDER)).setMarginLeft(10f);
+            threeColTable2.addCell(new Cell().add(String.valueOf(productList.get(i).getQuantity())).setTextAlignment(TextAlignment.CENTER).setBorder(Border.NO_BORDER));
+            threeColTable2.addCell(new Cell().add(String.valueOf(total)).setTextAlignment(TextAlignment.RIGHT).setBorder(Border.NO_BORDER).setMarginRight(15f));
+        }
+
+        document.add(threeColTable2.setMarginBottom(20f));
+        float onetwo[]={threecol=125f, threecol*2};
+        Table threeColTable4 = new Table(onetwo);
+        threeColTable4.addCell(new Cell().add("").setBorder(Border.NO_BORDER));
+        threeColTable4.addCell(new Cell().add(tableDivider2)).setBorder(Border.NO_BORDER);
+        document.add(threeColTable4);
+
+        Table threeColTable3 = new Table(threeColumnWidth);
+        threeColTable3.addCell(new Cell().add("").setBorder(Border.NO_BORDER).setMarginLeft(10f));
+        threeColTable3.addCell(new Cell().add("Total").setTextAlignment(TextAlignment.CENTER).setBorder(Border.NO_BORDER));
+        threeColTable3.addCell(new Cell().add(String.valueOf(totalSum)).setTextAlignment(TextAlignment.RIGHT).setBorder(Border.NO_BORDER)).setMarginLeft(15f);
+        document.add(threeColTable3);
+
+        document.add(tableDivider2);
+        document.add(new Paragraph("\n"));
+        document.add(divider.setBorder(new SolidBorder(Color.GRAY,1)).setMarginBottom(15f));
+        Table tb = new Table(fullwidth);
+        tb.addCell(new Cell().add("TERMS AND CONDITIONS\n").setBold().setBorder(Border.NO_BORDER));
+
+        List<String> TncList = new ArrayList<>();
+        TncList.add("1- The seller shall not be liable to the buyer ...");
+        TncList.add("2- The seller warrants the product for one (1) year from the date of shipment");
+
+        for (String tnc:TncList){
+            tb.addCell(new Cell().add(tnc).setBorder(Border.NO_BORDER));
+        }
+
+        document.add(tb);
+
 
         document.close();
     }
